@@ -56,8 +56,8 @@ type CalibrationSessionProps = {
   prefill?: SetupPrefill;
 };
 
-const CAMERA_COUNT = 2;
-const CAMERA_IDS = ["camera-1", "camera-2"] as const;
+const CAMERA_COUNT = 1;
+const CAMERA_IDS = ["camera-1"] as const;
 
 type CameraCaptureSettings = { width?: number; height?: number; frameRate?: number };
 
@@ -201,7 +201,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
         }
         setSelectedCameraIds(defaults);
         if (available.length < CAMERA_COUNT) {
-          setCameraError(`Ditemukan ${available.length} kamera. Dua webcam diperlukan; hubungkan webcam tambahan.`);
+          setCameraError(`Ditemukan ${available.length} kamera. Satu webcam diperlukan untuk pengujian; Tobii Spark digunakan sebagai ground truth.`);
         } else if (pairedSetupError) {
           setCameraError(pairedSetupError);
         } else {
@@ -416,7 +416,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
     }
 
     if (!allCamerasValid) {
-      setMessage("Pastikan kedua webcam aktif dan posisi wajah valid pada masing-masing webcam.");
+      setMessage("Pastikan webcam yang diuji aktif dan posisi wajah valid.");
       return;
     }
 
@@ -562,7 +562,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             </h1>
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-400">Layout {layout.id}</p>
             <p className="mb-4 text-sm text-gray-600">
-              Hubungkan dua webcam yang berbeda. Keduanya merekam peserta secara bersamaan saat peserta menatap target yang sama. Tobii Spark digunakan sebagai ground truth terpisah; data Tobii belum direkam atau dibandingkan otomatis oleh aplikasi ini. Pertahankan posisi kepala dan duduk selama sesi.
+              Hubungkan satu webcam yang akan diuji. Tobii Spark digunakan sebagai ground truth untuk membandingkan gaze webcam pada target dan waktu pengamatan yang sama. Aplikasi saat ini belum mengambil data Tobii atau menghitung perbandingan secara otomatis. Pertahankan posisi kepala dan duduk selama sesi.
             </p>
 
             {cameraError && (
@@ -592,7 +592,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
               ))}
             </div>
             {!selectedUnique && (
-              <p className="mb-3 text-left text-xs text-red-600">Pilih dua perangkat webcam yang berbeda.</p>
+              <p className="mb-3 text-left text-xs text-red-600">Pilih satu webcam yang akan diuji.</p>
             )}
             {isTest && pairedSessionId && !pairedCameraOrderValid && (
               <p className="mb-3 text-left text-xs text-red-600">Untuk evaluasi berpasangan, pilih kamera yang sama dalam urutan yang sama seperti sesi kalibrasi.</p>
@@ -672,7 +672,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             </div>
 
             {allCamerasValid ? (
-              <p className="mb-3 font-medium text-green-600">✓ Kedua webcam mendeteksi wajah dengan valid</p>
+              <p className="mb-3 font-medium text-green-600">✓ Webcam yang diuji mendeteksi wajah dengan valid</p>
             ) : (
               <p className="mb-3 font-medium text-amber-700">Pastikan wajah valid pada kedua preview webcam</p>
             )}
