@@ -568,7 +568,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             {cameraError && (
               <p className="mb-3 rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-900">{cameraError}</p>
             )}
-            <div className="mb-4 grid gap-3 text-left md:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-4 grid gap-3 text-left md:grid-cols-2 xl:grid-cols-2">
               {Array.from({ length: CAMERA_COUNT }, (_, index) => (
                 <label key={index} className="block text-sm font-medium text-gray-700">
                   Kamera {index + 1}
@@ -600,7 +600,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             {isTest && pairedSessionId && pairedCameraOrderValid && !pairedTrackSettingsMatch && (
               <p className="mb-3 text-left text-xs text-red-600">Pengaturan aktual stream tidak sama dengan kalibrasi. Pastikan kamera menggunakan resolusi dan FPS aktual yang sama.</p>
             )}
-            <div className="mb-4 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="mb-4 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-2">
               {selectedOptions.map((option, index) => option ? (
                 <div key={option.deviceId} className="rounded-lg bg-gray-50 p-2 text-left text-xs">
                   <span className="font-semibold">Kamera {index + 1}:</span>{" "}
@@ -720,7 +720,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
           nextHref={(isTest ? demoHref : testGridHref) ?? undefined}
           nextLabel={isTest ? "Coba Demo Region" : "Lanjut ke Test Grid"}
         >
-          <div className="mb-4 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-4 grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-2">
             {cameraLogsRef.current.map((camera) => (
               <div key={camera.cameraId} className="rounded-lg border border-gray-200 p-3 text-left text-sm">
                 <p className="font-semibold">{camera.label}</p>
