@@ -56,8 +56,8 @@ type CalibrationSessionProps = {
   prefill?: SetupPrefill;
 };
 
-const CAMERA_COUNT = 4;
-const CAMERA_IDS = ["camera-1", "camera-2", "camera-3", "camera-4"] as const;
+const CAMERA_COUNT = 2;
+const CAMERA_IDS = ["camera-1", "camera-2"] as const;
 
 type CameraCaptureSettings = { width?: number; height?: number; frameRate?: number };
 
@@ -201,7 +201,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
         }
         setSelectedCameraIds(defaults);
         if (available.length < CAMERA_COUNT) {
-          setCameraError(`Ditemukan ${available.length} kamera. Empat kamera diperlukan; hubungkan kamera tambahan.`);
+          setCameraError(`Ditemukan ${available.length} kamera. Dua webcam diperlukan; hubungkan webcam tambahan.`);
         } else if (pairedSetupError) {
           setCameraError(pairedSetupError);
         } else {
@@ -416,7 +416,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
     }
 
     if (!allCamerasValid) {
-      setMessage("Pastikan keempat kamera aktif dan posisi wajah valid pada masing-masing kamera.");
+      setMessage("Pastikan kedua webcam aktif dan posisi wajah valid pada masing-masing webcam.");
       return;
     }
 
@@ -532,7 +532,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
     <main className={`relative min-h-screen overflow-hidden bg-gray-100 ${isCalibrating ? "cursor-none" : ""}`}>
       {/* Camera components stay mounted while the calibration target sequence runs. */}
       <div className={stage === "setup" ? "px-6 pt-6" : "pointer-events-none fixed left-0 top-0 h-px w-px overflow-hidden opacity-0"}>
-        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-2">
           {selectedCameraIds.map((deviceId, index) => {
             const option = selectedOptions[index];
             if (!option) return null;
@@ -562,7 +562,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             </h1>
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-400">Layout {layout.id}</p>
             <p className="mb-4 text-sm text-gray-600">
-              Hubungkan empat kamera yang berbeda. Keempat kamera merekam peserta secara bersamaan saat peserta menatap target yang sama. Pertahankan posisi kepala dan duduk selama sesi.
+              Hubungkan dua webcam yang berbeda. Keduanya merekam peserta secara bersamaan saat peserta menatap target yang sama. Tobii Spark digunakan sebagai ground truth terpisah; data Tobii belum direkam atau dibandingkan otomatis oleh aplikasi ini. Pertahankan posisi kepala dan duduk selama sesi.
             </p>
 
             {cameraError && (
@@ -592,7 +592,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
               ))}
             </div>
             {!selectedUnique && (
-              <p className="mb-3 text-left text-xs text-red-600">Pilih empat perangkat kamera yang berbeda.</p>
+              <p className="mb-3 text-left text-xs text-red-600">Pilih dua perangkat webcam yang berbeda.</p>
             )}
             {isTest && pairedSessionId && !pairedCameraOrderValid && (
               <p className="mb-3 text-left text-xs text-red-600">Untuk evaluasi berpasangan, pilih kamera yang sama dalam urutan yang sama seperti sesi kalibrasi.</p>
@@ -672,9 +672,9 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             </div>
 
             {allCamerasValid ? (
-              <p className="mb-3 font-medium text-green-600">✓ Keempat kamera mendeteksi wajah dengan valid</p>
+              <p className="mb-3 font-medium text-green-600">✓ Kedua webcam mendeteksi wajah dengan valid</p>
             ) : (
-              <p className="mb-3 font-medium text-amber-700">Pastikan wajah valid pada keempat preview kamera</p>
+              <p className="mb-3 font-medium text-amber-700">Pastikan wajah valid pada kedua preview webcam</p>
             )}
             {message && <p className="mb-4 text-sm text-red-500">{message}</p>}
             <button onClick={startCalibration} disabled={!allCamerasValid} className={`rounded-lg px-6 py-3 font-medium text-white ${allCamerasValid ? "bg-blue-600 hover:bg-blue-700" : "cursor-not-allowed bg-gray-400"}`}>
