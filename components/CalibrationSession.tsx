@@ -49,6 +49,7 @@ import type {
   SessionSummary,
   SetupPrefill,
   Stage,
+  CameraType,
 } from "@/lib/eyetracking/types";
 
 type CalibrationSessionProps = {
@@ -86,6 +87,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [summary, setSummary] = useState<SessionSummary | null>(null);
   const [cameraOptions, setCameraOptions] = useState<CameraOption[]>([]);
+  const [cameraType, setCameraType] = useState<CameraType | "">("");
   const [selectedCameraIds, setSelectedCameraIds] = useState<string[]>([]);
   const [pairedCameraIds, setPairedCameraIds] = useState<string[]>([]);
   const [pairedTrackSettings, setPairedTrackSettings] = useState<Record<string, CameraCaptureSettings>>({});
@@ -163,11 +165,12 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
               pairedSetupError = "Pengaturan kalibrasi pasangan tidak ditemukan di tab ini. Ulangi kalibrasi dan buka test grid dari tombol lanjut.";
             } else {
               const setup = JSON.parse(saved) as {
-                cameraIds?: string[]; resolution?: "720p" | "1080p"; frameRate?: 30 | 60;
+                cameraIds?: string[]; cameraType?: CameraType; resolution?: "720p" | "1080p"; frameRate?: 30 | 60;
                 distanceConditionCm?: number; actualDistanceCm?: number;
                 trackSettings?: { deviceId: string; settings: CameraCaptureSettings }[];
               };
               const originalIds = setup.cameraIds ?? [];
+              if (setup.cameraType) setCameraType(setup.cameraType);
               const allOriginalAvailable = originalIds.length === CAMERA_COUNT &&
                 new Set(originalIds).size === CAMERA_COUNT &&
                 originalIds.every((id) => available.some((camera) => camera.deviceId === id));
@@ -415,6 +418,11 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
       return;
     }
 
+    if (!cameraType) {
+      setMessage("Pilih jenis kamera yang sedang diuji.");
+      return;
+    }
+
     if (!allCamerasValid) {
       setMessage("Pastikan webcam yang diuji aktif dan posisi wajah valid.");
       return;
@@ -451,6 +459,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
       requestedWidth: resolution === "720p" ? 1280 : 1920,
       requestedHeight: resolution === "720p" ? 720 : 1080,
       requestedFrameRate: frameRate,
+      cameraType,
       screenWidthCm: widthCm,
       viewingDistanceConditionCm: distanceConditionCm,
       viewingDistanceCm: actualDistanceCm,
@@ -459,6 +468,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
       try {
         sessionStorage.setItem(`eye-session-setup:${sessionRef.current.sessionId}`, JSON.stringify({
           cameraIds: selectedCameraIds,
+          cameraType,
           resolution,
           frameRate,
           distanceConditionCm,
@@ -568,6 +578,16 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
             {cameraError && (
               <p className="mb-3 rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-900">{cameraError}</p>
             )}
+            <label className="mb-4 block text-left text-sm font-medium text-gray-700">
+              Jenis kamera yang diuji
+              <select value={cameraType} onChange={(e) => setCameraType(e.target.value as CameraType | "")} disabled={isTest && !!pairedSessionId} className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 font-normal">
+                <option value="">Pilih jenis kamera</option>
+                <option value="laptop">Kamera laptop</option>
+                <option value="brio100">Logitech Brio 100</option>
+                <option value="brio4k">Logitech Brio 4K</option>
+                <option value="realsense-d455">Intel RealSense D455 (RGB)</option>
+              </select>
+            </label>
             <div className="mb-4 grid gap-3 text-left md:grid-cols-2 xl:grid-cols-2">
               {Array.from({ length: CAMERA_COUNT }, (_, index) => (
                 <label key={index} className="block text-sm font-medium text-gray-700">
@@ -591,6 +611,7 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
                 </label>
               ))}
             </div>
+            {!cameraType && <p className="mb-3 text-left text-xs text-red-600">Pilih jenis kamera yang sedang diuji.</p>}
             {!selectedUnique && (
               <p className="mb-3 text-left text-xs text-red-600">Pilih satu webcam yang akan diuji.</p>
             )}
@@ -671,10 +692,10 @@ export default function CalibrationSession({ layout, prefill }: CalibrationSessi
               </ol>
             </div>
 
-            {allCamerasValid ? (
+            {allCamerasValid && cameraType ? (
               <p className="mb-3 font-medium text-green-600">✓ Webcam yang diuji mendeteksi wajah dengan valid</p>
             ) : (
-              <p className="mb-3 font-medium text-amber-700">Pastikan wajah valid pada kedua preview webcam</p>
+              <p className="mb-3 font-medium text-amber-700">Pastikan kamera yang dipilih aktif dan wajah terdeteksi valid</p>
             )}
             {message && <p className="mb-4 text-sm text-red-500">{message}</p>}
             <button onClick={startCalibration} disabled={!allCamerasValid} className={`rounded-lg px-6 py-3 font-medium text-white ${allCamerasValid ? "bg-blue-600 hover:bg-blue-700" : "cursor-not-allowed bg-gray-400"}`}>
