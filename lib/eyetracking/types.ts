@@ -79,7 +79,10 @@ export type ActiveDot = {
   y: number; // persen
 };
 
+export type CameraType = "laptop" | "brio100" | "brio4k" | "realsense-d455";
+
 export type SessionInfo = {
+  cameraType?: CameraType;
   participantId: string;
   sessionId: string;
   layoutId: CalibrationLayout["id"];
