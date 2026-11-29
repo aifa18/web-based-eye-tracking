@@ -32,6 +32,7 @@ export function buildCalibrationCsv(rows: LogRow[], session: SessionInfo, camera
     "calibration_layout",
     "paired_session_id",
     "camera_id",
+    "camera_type",
     "camera_label",
     "requested_video_w",
     "requested_video_h",
@@ -98,6 +99,7 @@ export function buildCalibrationCsv(rows: LogRow[], session: SessionInfo, camera
       session.layoutId,
       session.pairedSessionId,
       camera.cameraId,
+      session.cameraType ?? "",
       camera.cameraLabel,
       session.requestedWidth,
       session.requestedHeight,
@@ -164,7 +166,7 @@ export function buildTestEvaluationCsv(
   const range = viewingDistanceRangeOf(session.viewingDistanceConditionCm);
   const headers = [
     "record_type", "participant_id", "test_session_id", "paired_calibration_session_id",
-    "camera_id", "camera_label", "distance_condition_cm", "distance_range_min_cm",
+    "camera_id", "camera_type", "camera_label", "distance_condition_cm", "distance_range_min_cm",
     "distance_range_max_cm", "actual_viewing_distance_cm", "screen_width_cm",
     "region_cols", "region_rows", "point_hit_pct", "frame_hit_pct", "mean_error_deg",
     "n_valid_test_frames", "n_training_frames", "frame_index", "timestamp_ms", "point_id",
@@ -178,7 +180,7 @@ export function buildTestEvaluationCsv(
   };
   const common = [
     session.participantId, session.sessionId, session.pairedSessionId,
-    cameraId, cameraLabel, session.viewingDistanceConditionCm,
+    cameraId, session.cameraType ?? "", cameraLabel, session.viewingDistanceConditionCm,
     range?.min, range?.max, session.viewingDistanceCm, session.screenWidthCm,
     result.grid.cols, result.grid.rows, result.pointHitPct, result.frameHitPct,
     result.meanErrorDeg, result.nFrames, result.nTrain,
