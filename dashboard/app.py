@@ -127,7 +127,9 @@ def metric_picker(key: str, label="Metrik", default="MAngE_deg") -> str:
 
 
 def table(df: pd.DataFrame, height=None, **kw):
-    st.dataframe(df, hide_index=True, use_container_width=True, height=height, **kw)
+    if height is not None:  # Streamlit versi baru menolak height=None
+        kw["height"] = height
+    st.dataframe(df, hide_index=True, use_container_width=True, **kw)
 
 
 def download(df: pd.DataFrame, name: str, label="Unduh CSV"):
