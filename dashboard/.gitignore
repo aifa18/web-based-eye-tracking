@@ -1,5 +1,4 @@
-# Data peserta tidak di-commit (privasi & ukuran file)
-data/*
-!data/.gitkeep
+# data/ berisi hasil notebook yang sudah dianonimkan (P01–P30, tanpa nama peserta)
+# agar dashboard bisa berjalan di Streamlit Community Cloud.
 __pycache__/
 .streamlit

@@ -1,0 +1,9 @@
+﻿Langkah,Jumlah
+Sesi netral tersimpan,182.0
+Percobaan ulang lama (tidak dipakai),2.0
+Sesi dipakai (30 peserta × 6 konfigurasi),180.0
+- di antaranya tidak lolos kriteria mutu,0.0
+Frame awal (kalibrasi + test),262132.0
+Frame fase fixation,194915.0
+Frame bersih (fixation & wajah valid),192175.0
+Frame fixation yang dibuang (%),1.41

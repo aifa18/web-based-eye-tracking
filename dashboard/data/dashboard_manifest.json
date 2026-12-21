@@ -1,0 +1,94 @@
+{
+  "dibuat": "2026-12-21T09:19:09",
+  "model": "svr",
+  "parameter_model": {
+    "C": 0.3,
+    "epsilon": 0.02,
+    "gamma": 0.005
+  },
+  "n_peserta": 30,
+  "n_sesi": 180,
+  "n_frame_dinilai": 91931,
+  "konfigurasi": [
+    {
+      "kode": "K1",
+      "kamera": "Laptop ASUS",
+      "resolusi": "720p",
+      "konfigurasi": "Laptop ASUS 720p"
+    },
+    {
+      "kode": "K2",
+      "kamera": "Laptop ASUS",
+      "resolusi": "1080p",
+      "konfigurasi": "Laptop ASUS 1080p"
+    },
+    {
+      "kode": "K3",
+      "kamera": "Brio 100",
+      "resolusi": "720p",
+      "konfigurasi": "Brio 100 720p"
+    },
+    {
+      "kode": "K4",
+      "kamera": "Brio 100",
+      "resolusi": "1080p",
+      "konfigurasi": "Brio 100 1080p"
+    },
+    {
+      "kode": "K5",
+      "kamera": "Brio 4K",
+      "resolusi": "720p",
+      "konfigurasi": "Brio 4K 720p"
+    },
+    {
+      "kode": "K6",
+      "kamera": "Brio 4K",
+      "resolusi": "1080p",
+      "konfigurasi": "Brio 4K 1080p"
+    }
+  ],
+  "metrik_utama": "MAngE_deg",
+  "metrik_pendukung": [
+    "MEE_px",
+    "MAE_X_px",
+    "MAE_Y_px",
+    "RMSE_X_px",
+    "RMSE_Y_px",
+    "coverage_pct"
+  ],
+  "aturan_mutu": {
+    "drift_max": 5.0,
+    "fps_min": 20,
+    "valid_min": 80
+  },
+  "max_gap_tobii_ms": 70,
+  "alpha": 0.05,
+  "konfigurasi_terbaik": "Brio 4K 1080p",
+  "tabel": [
+    "01_audit_file.csv",
+    "02_ringkasan_pembersihan.csv",
+    "03_verifikasi_akuisisi.csv",
+    "04_tobii_rekaman.csv",
+    "05_sinkronisasi.csv",
+    "06_metrik_per_sesi.csv",
+    "07_deskriptif_semua_metrik.csv",
+    "07b_ringkasan_metrik.csv",
+    "07c_karakter_error.csv",
+    "08_error_per_titik.csv",
+    "09_uji_normalitas.csv",
+    "10a_rm1_friedman.csv",
+    "10b_rm1_wilcoxon.csv",
+    "11_rm2_resolusi.csv",
+    "12_art_anova.csv",
+    "12b_rmanova_log.csv",
+    "13_uji_semua_metrik.csv",
+    "14_faktor_pengganggu.csv",
+    "14a_urutan_perekaman.csv",
+    "14b_efek_urutan.csv",
+    "15_sensitivitas.csv",
+    "16_peringkat_konfigurasi.csv",
+    "16b_uji_vs_terbaik.csv",
+    "dashboard_frame.csv.gz",
+    "dashboard_sesi.csv"
+  ]
+}
