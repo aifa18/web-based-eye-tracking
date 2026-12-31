@@ -1,5 +1,5 @@
 {
-  "dibuat": "2026-12-21T09:19:09",
+  "dibuat": "2026-12-31T14:29:12",
   "model": "svr",
   "parameter_model": {
     "C": 0.3,
@@ -75,6 +75,7 @@
     "07b_ringkasan_metrik.csv",
     "07c_karakter_error.csv",
     "08_error_per_titik.csv",
+    "08b_error_per_baris.csv",
     "09_uji_normalitas.csv",
     "10a_rm1_friedman.csv",
     "10b_rm1_wilcoxon.csv",
@@ -85,6 +86,9 @@
     "14_faktor_pengganggu.csv",
     "14a_urutan_perekaman.csv",
     "14b_efek_urutan.csv",
+    "14c_kacamata.csv",
+    "14d_jarak_catatan_vs_tobii.csv",
+    "14e_ukuran_mata_px.csv",
     "15_sensitivitas.csv",
     "16_peringkat_konfigurasi.csv",
     "16b_uji_vs_terbaik.csv",

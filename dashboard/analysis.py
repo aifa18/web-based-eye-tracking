@@ -39,17 +39,17 @@ KODE_OF = dict(zip(KONFIG, KODE))
 KONFIG_OF = dict(zip(KODE, KONFIG))
 LABEL = {k: f"{KODE_OF[k]} · {k}" for k in KONFIG}
 
-# Warna = identitas kamera (3 slot pertama palet kategorikal, lolos uji CVD semua pasangan).
+# Warna = identitas kamera, sama dengan grafik notebook (laptop abu-abu, Brio 100 biru, Brio 4K oranye).
 # 1080p = warna penuh, 720p = warna yang sama dengan arsiran (tekstur), jadi resolusi
 # tidak dibedakan oleh warna saja.
-CAM_COLOR = {"Laptop ASUS": "#00b894", "Brio 100": "#257de0", "Brio 4K": "#f47230"}
+CAM_COLOR = {"Laptop ASUS": "#8c8c8c", "Brio 100": "#257de0", "Brio 4K": "#f47230"}
 RES_PATTERN = {"720p": "/", "1080p": ""}
 
 METRIK = {
     "MAngE_deg": dict(nama="Mean Angular Error", satuan="°", singkat="MAngE (°)", nd=2, lebih_kecil=True,
                       utama=True,
                       arti="Rata-rata sudut antara arah pandang hasil webcam dan arah pandang Tobii. "
-                           "Tidak bergantung pada jarak duduk, jadi adil dibandingkan antarpeserta."),
+                           "Tidak bergantung pada jarak duduk, jadi adil dibandingkan antarpartisipan."),
     "MEE_px": dict(nama="Mean Euclidean Error", satuan="px", singkat="MEE (px)", nd=1, lebih_kecil=True,
                    arti="Rata-rata jarak lurus (piksel) titik prediksi ke titik Tobii di layar. "
                         "Mudah dibayangkan, tetapi nilainya ikut dipengaruhi jarak duduk."),
@@ -78,6 +78,18 @@ def _csv(root: Path, name: str, **kw) -> pd.DataFrame:
     return pd.read_csv(p, encoding="utf-8-sig", **kw) if p.exists() else pd.DataFrame()
 
 
+def _sensitivitas(sv: pd.DataFrame) -> pd.DataFrame:
+    """Baris pertama = analisis utama. Variasi yang hasilnya identik dengan analisis utama
+    (mis. "tanpa partisipan dengan sesi tak lolos" saat semua sesi lolos) tidak dihitung sebagai variasi."""
+    kode = [c for c in sv.columns if c[:1] == "K" and c[1:].isdigit()]
+    utama = sv.iloc[0][kode].astype(float).values
+    keep = [0] + [i for i in range(1, len(sv)) if not np.allclose(sv.iloc[i][kode].astype(float).values, utama)]
+    sv = sv.iloc[keep].reset_index(drop=True)
+    sv["versi"] = sv["versi"].replace({"Utama (SVR vs Tobii)": "Utama (acuan pembanding)",
+                                       "Median antarpeserta": "Median antarpartisipan"})
+    return sv
+
+
 def load_all(root: Path) -> dict:
     sesi = _csv(root, "dashboard_sesi.csv")
     sesi["konfigurasi"] = pd.Categorical(sesi["konfigurasi"], KONFIG, ordered=True)
@@ -104,7 +116,7 @@ def load_all(root: Path) -> dict:
         "pengganggu": _csv(root, "14_faktor_pengganggu.csv"),
         "urutan": _csv(root, "14a_urutan_perekaman.csv"),
         "efek_urutan": _csv(root, "14b_efek_urutan.csv"),
-        "sensitivitas": _csv(root, "15_sensitivitas.csv"),
+        "sensitivitas": _sensitivitas(_csv(root, "15_sensitivitas.csv")),
         "peringkat": _csv(root, "16_peringkat_konfigurasi.csv", index_col=0),
         "vs_terbaik": _csv(root, "16b_uji_vs_terbaik.csv"),
         "gambar": root / "gambar",
@@ -120,7 +132,7 @@ def load_frames(root: Path) -> pd.DataFrame:
 
 # ------------------------------------------------------------------ statistik
 def pivot(sesi: pd.DataFrame, metrik: str, cols=None) -> pd.DataFrame:
-    """Baris = peserta, kolom = konfigurasi (hanya peserta lengkap)."""
+    """Baris = partisipan, kolom = konfigurasi (hanya partisipan lengkap)."""
     pv = sesi.pivot_table(index="participant", columns="konfigurasi", values=metrik, observed=True)
     pv = pv[[c for c in (cols or KONFIG) if c in pv.columns]]
     return pv.dropna()

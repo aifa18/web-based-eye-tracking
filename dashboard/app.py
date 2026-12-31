@@ -70,7 +70,7 @@ def pairs(root: str, sig: float, metrik: str, pasangan: tuple) -> pd.DataFrame:
 
 @st.cache_data(show_spinner=False)
 def per_kamera(root: str, sig: float, metrik: str) -> pd.DataFrame:
-    """Rata-rata 720p & 1080p per peserta per kamera."""
+    """Rata-rata 720p & 1080p per partisipan per kamera."""
     s = load(root, sig)["sesi"]
     return s.pivot_table(index="participant", columns="kamera", values=metrik, aggfunc="mean", observed=True)[KAMERA]
 
@@ -115,8 +115,8 @@ def legend_kamera(fig: go.Figure):
         fig.add_trace(go.Bar(x=[None], y=[None], name=k, marker=dict(color=CAM_COLOR[k]), showlegend=True,
                              hoverinfo="skip"))
     fig.add_trace(go.Bar(x=[None], y=[None], name="arsiran = 720p", hoverinfo="skip",
-                         marker=dict(color="#9a9a9a", pattern=dict(shape="/", fgcolor="rgba(255,255,255,.8)",
-                                                                   fillmode="overlay", solidity=0.35))))
+                         marker=dict(color="rgba(0,0,0,0)", line=dict(color=INK_SOFT, width=1),
+                                     pattern=dict(shape="/", fgcolor=INK_SOFT, fillmode="replace", solidity=0.35))))
 
 
 def metric_picker(key: str, label="Metrik", default="MAngE_deg") -> str:
@@ -152,7 +152,7 @@ def page_ringkasan():
 
     st.title("Perbandingan Konfigurasi Kamera")
     st.caption(f"Web-based eye tracking (MediaPipe + model personal **SVR**) dibandingkan dengan **Tobii Pro Spark** "
-               f"sebagai ground truth · {mf['n_peserta']} peserta × 6 konfigurasi · target 30 FPS · "
+               f"sebagai ground truth · {mf['n_peserta']} partisipan × 6 konfigurasi · target 30 FPS · "
                f"jarak mata–layar 45–60 cm")
 
     c = st.columns([1.5, 1, 1, 1, 1.15])
@@ -161,11 +161,11 @@ def page_ringkasan():
     c[1].metric("Error terbaik", f"{fmt(best['mean'])}°", f"{fmt(best['mean'] - worst['mean'])}° vs {worst['kode']}",
                 delta_color="inverse", border=True,
                 help=f"Terburuk: {worst['kode']} {worst['konfigurasi']} ({fmt(worst['mean'])}°).")
-    c[2].metric("Peserta · sesi", f"{mf['n_peserta']} · {mf['n_sesi']}", border=True,
-                help="Setiap peserta merekam keenam konfigurasi (desain within-subject).")
+    c[2].metric("Partisipan · sesi", f"{mf['n_peserta']} · {mf['n_sesi']}", border=True,
+                help="Setiap partisipan merekam keenam konfigurasi (desain within-subject).")
     c[3].metric("Frame dinilai", fmt(mf["n_frame_dinilai"], 0), border=True,
                 help="Frame fase fixation dengan wajah terdeteksi dan pasangan Tobii tersedia.")
-    c[4].metric("Akurasi Tobii (acuan)", f"{fmt(tobii.mean())}°", border=True,
+    c[4].metric("Akurasi Tobii", f"{fmt(tobii.mean())}°", border=True,
                 help="Error Tobii sendiri terhadap titik target. Ini batas bawah yang wajar untuk webcam.")
 
     # ---- grafik utama
@@ -195,7 +195,7 @@ def page_ringkasan():
               xaxis=dict(categoryorder="array", categoryarray=[LABEL[k] for k in d["konfigurasi"]]))
         fig.update_yaxes(rangemode="tozero")
         show(fig, "rk_bar")
-        st.caption("Batang = rata-rata 30 peserta; garis = interval kepercayaan 95% (bootstrap). Warna = kamera, "
+        st.caption("Batang = rata-rata 30 partisipan; garis = interval kepercayaan 95% (bootstrap). Warna = kamera, "
                    "arsiran = 720p, polos = 1080p. Arahkan kursor ke batang untuk melihat angkanya.")
 
     # ---- jawaban rumusan masalah
@@ -214,7 +214,7 @@ def page_ringkasan():
     sel_lo = min(abs(b100["selisih_rata2"]), abs(b4k["selisih_rata2"]))
     sel_hi = max(abs(b100["selisih_rata2"]), abs(b4k["selisih_rata2"]))
     b4k_res = rm2_cam[rm2_cam["pasangan"].str.startswith("Brio 4K")].iloc[0]
-    n_sv = len(D["sensitivitas"])
+    n_sv = len(D["sensitivitas"]) - 1  # tanpa analisis utama
     kamera_ok = art.loc["kamera", "p"] < 0.05
     res_ok = art.loc["resolusi", "p"] < 0.05
     st.markdown(f"""<div class="rm-grid">
@@ -241,7 +241,7 @@ def page_ringkasan():
   <span class="judul">{best['konfigurasi']} ({best['kode']})</span>
   <span class="angka">{fmt(best['mean'])}°</span>
   <span class="ket">error rata-rata terkecil dari 6 konfigurasi</span>
-  <p>Konfigurasi ini paling akurat dan tetap terbaik di semua {n_sv} versi analisis. Namun hasilnya setara dengan
+  <p>Konfigurasi ini paling akurat dan tetap terbaik pada analisis utama dan {n_sv} variasi analisis sensitivitas. Namun hasilnya tidak berbeda nyata dengan
   konfigurasi Brio lainnya ({', '.join(setara)}); yang jelas tertinggal hanya kamera laptop ASUS ({', '.join(lebih_buruk)}).</p>
   <p class="kesimpulan">Rekomendasi: Brio 4K 1080p, atau Brio lain bila tidak tersedia.</p>
 </div>
@@ -253,7 +253,7 @@ def page_ringkasan():
 |---|---|
 | **RM1** | Brio 100 − Laptop ASUS {fmt(b100['selisih_rata2'])}° (p Holm {fmt_p(b100['p_holm'])}); Brio 4K − Laptop ASUS {fmt(b4k['selisih_rata2'])}° (p Holm {fmt_p(b4k['p_holm'])}); Brio 4K − Brio 100 {fmt(bb['selisih_rata2'])}° (p Holm {fmt_p(bb['p_holm'])}). ART ANOVA kamera F = {fmt(art.loc['kamera', 'F'])}, p {fmt_p(art.loc['kamera', 'p'])} |
 | **RM2** | 1080p − 720p (rata-rata 3 kamera) {fmt(rm2_avg['selisih_rata2'])}°, p = {fmt_p(rm2_avg['p'])}. Per kamera: {'; '.join(f"{r['pasangan'].split(' 1080p')[0]} {fmt(r['selisih_rata2'])}° (p Holm {fmt_p(r['p_holm'])})" for _, r in rm2_cam.iterrows())}. ART ANOVA resolusi p = {fmt_p(art.loc['resolusi', 'p'])}, interaksi p = {fmt_p(art.loc['kamera:resolusi', 'p'])} |
-| **RM3** | {best['kode']} signifikan lebih akurat daripada {', '.join(lebih_buruk)}; setara dengan {', '.join(setara)} (Wilcoxon + Holm) |
+| **RM3** | {best['kode']} signifikan lebih akurat daripada {', '.join(lebih_buruk)}; tidak berbeda nyata dengan {', '.join(setara)} (Wilcoxon + Holm) |
 """)
 
     with st.expander("Cara membaca dashboard ini", icon=":material/help:"):
@@ -263,7 +263,7 @@ def page_ringkasan():
 - **p < 0,05** berarti perbedaannya nyata (signifikan), bukan kebetulan. **p<sub>Holm</sub>** sudah dikoreksi karena
   banyak perbandingan dilakukan sekaligus.
 - Menu di samping: **Bandingkan konfigurasi** (antar-kamera, antar-resolusi, atau pilih sendiri),
-  **Per peserta**, dan **Validitas & metode** (apakah perbandingannya adil).
+  **Per partisipan**, dan **Validitas & metode** (apakah perbandingannya adil).
 """, unsafe_allow_html=True)
 
 
@@ -295,7 +295,7 @@ def kalimat_pasangan(r, info, nama=lambda k: k) -> str:
     nd, sat = info["nd"], info["satuan"]
     selisih = f"{fmt(abs(r['selisih']), nd)}{'' if sat == '°' else ' '}{sat}"
     if not r["signifikan"]:
-        return f"**{nama(r['A'])}** dan **{nama(r['B'])}**: **setara** (selisih {selisih}, tidak berbeda nyata)"
+        return f"**{nama(r['A'])}** dan **{nama(r['B'])}**: **tidak berbeda nyata** (selisih {selisih})"
     a_baik = (r["selisih"] < 0) == info["lebih_kecil"]
     win, lose = (r["A"], r["B"]) if a_baik else (r["B"], r["A"])
     kata = "lebih akurat" if info["lebih_kecil"] else "lebih tinggi"
@@ -315,7 +315,7 @@ def tabel_uji(pr: pd.DataFrame, info: dict, nama=lambda k: k):
         "CI 95%": [f"{fmt(l, nd)} s.d. {fmt(h, nd)}" for l, h in zip(pr["ci_lo"], pr["ci_hi"])],
         "p Holm": pr["p_holm"].map(fmt_p), "Efek (r)": pr["r"].map(fmt),
         "A lebih kecil": [f"{a}/{n}" for a, n in zip(pr["a_lebih_kecil"], pr["n"])],
-        "Kesimpulan": pr["signifikan"].map({True: "berbeda nyata", False: "setara"})})
+        "Kesimpulan": pr["signifikan"].map({True: "berbeda nyata", False: "tidak berbeda nyata"})})
     table(t)
 
 
@@ -341,7 +341,7 @@ def bar_rata(pv: pd.DataFrame, cols: list[str], info: dict, xlabel, key: str, he
     show(fig, key)
 
 
-def garis_peserta(pv: pd.DataFrame, cols: list[str], info: dict, xlabel, key: str):
+def garis_partisipan(pv: pd.DataFrame, cols: list[str], info: dict, xlabel, key: str):
     nd = info["nd"]
     fig = go.Figure()
     for p, r in pv[cols].iterrows():
@@ -362,7 +362,7 @@ def page_bandingkan():
     s = D["sesi"]
     st.title("Bandingkan konfigurasi")
     st.caption("Pilih apa yang ingin dibandingkan. Kesimpulan di kotak berwarna dihitung langsung dari data "
-               "30 peserta (uji Friedman dan Wilcoxon + koreksi Holm).")
+               "30 partisipan (uji Friedman dan Wilcoxon + koreksi Holm).")
 
     with st.container(border=True):
         c1, c2 = st.columns([3, 2])
@@ -380,8 +380,8 @@ def page_bandingkan():
             kam = a.pills("Kamera", KAMERA, selection_mode="multi", default=KAMERA, key="bk_kam")
             res = b.pills("Resolusi", RESOLUSI, selection_mode="multi", default=RESOLUSI, key="bk_res")
             semua = sorted(s["participant"].unique())
-            ps = st.multiselect("Peserta (kosongkan = semua peserta)", semua, key="bk_ps",
-                                placeholder="Semua peserta")
+            ps = st.multiselect("Partisipan (kosongkan = semua partisipan)", semua, key="bk_ps",
+                                placeholder="Semua partisipan")
     info = METRIK[m]
     st.caption(f"**{info['nama']} ({info['satuan']})**: {info['arti']} "
                f"{'Lebih kecil = lebih baik.' if info['lebih_kecil'] else 'Lebih besar = lebih baik.'}")
@@ -416,19 +416,19 @@ def _antar_kamera(s, m, info, basis):
         st.markdown(f"**Rata-rata {info['singkat']} per kamera**")
         bar_rata(pv, cols, info, nama, f"bk_k_bar_{basis}")
         st.caption("Garis tipis = interval kepercayaan 95%." +
-                   (" Nilai gabungan = rata-rata 720p dan 1080p tiap peserta." if basis.startswith("Gabungan") else ""))
+                   (" Nilai gabungan = rata-rata 720p dan 1080p tiap partisipan." if basis.startswith("Gabungan") else ""))
     with b, st.container(border=True):
         st.markdown("**Selisih antar-kamera**")
         show(forest(pr, info["satuan"], info["nd"], [f"{nama(x)} − {nama(y)}" for x, y in zip(pr["A"], pr["B"])],
                     info["lebih_kecil"]), f"bk_k_forest_{basis}")
-        st.caption("Titik penuh = berbeda nyata, titik kosong = setara. Jika garis melewati 0, perbedaannya "
+        st.caption("Titik penuh = berbeda nyata, titik kosong = tidak berbeda nyata. Jika garis melewati 0, perbedaannya "
                    "tidak meyakinkan.")
-    with st.expander("Lihat nilai tiap peserta", icon=":material/group:"):
-        garis_peserta(pv, cols, info, nama, f"bk_k_line_{basis}")
-        st.caption("Garis abu-abu = satu peserta, garis ungu = rata-rata.")
+    with st.expander("Lihat nilai tiap partisipan", icon=":material/group:"):
+        garis_partisipan(pv, cols, info, nama, f"bk_k_line_{basis}")
+        st.caption("Garis abu-abu = satu partisipan, garis ungu = rata-rata.")
     with st.expander("Lihat angka uji statistik", icon=":material/functions:"):
         st.markdown(f"Friedman χ²({fr['df']}) = {fmt(fr['chi2'])}, p = {fmt_p(fr['p'])}, Kendall's W = "
-                    f"{fmt(fr['W'])} (n = {fr['n']} peserta).")
+                    f"{fmt(fr['W'])} (n = {fr['n']} partisipan).")
         tabel_uji(pr, info, nama)
 
 
@@ -477,7 +477,7 @@ def _antar_resolusi(s, m, info):
                    "Garis tipis = interval kepercayaan 95%.")
 
     with st.container(border=True):
-        st.markdown("**Perubahan tiap peserta dari 720p ke 1080p**")
+        st.markdown("**Perubahan tiap partisipan dari 720p ke 1080p**")
         fig = make_subplots(rows=1, cols=3, subplot_titles=KAMERA, shared_yaxes=True, horizontal_spacing=0.04)
         for j, k in enumerate(KAMERA, start=1):
             pv = pv_all[[f"{k} 720p", f"{k} 1080p"]]
@@ -485,7 +485,7 @@ def _antar_resolusi(s, m, info):
                 better = (r.iloc[1] < r.iloc[0]) if info["lebih_kecil"] else (r.iloc[1] > r.iloc[0])
                 fig.add_trace(go.Scatter(
                     x=RESOLUSI, y=r.values, mode="lines+markers", showlegend=False,
-                    line=dict(color=CAM_COLOR[k] if better else "rgba(140,140,140,.45)", width=1.2),
+                    line=dict(color=CAM_COLOR[k] if better else "rgba(140,140,140,.45)", width=1.2, dash="solid" if better else "dot"),
                     marker=dict(size=5), hovertemplate=f"{p}<br>%{{x}}: %{{y:.{nd}f}}<extra></extra>"),
                     row=1, col=j)
             fig.add_trace(go.Scatter(x=RESOLUSI, y=pv.mean().values, mode="lines+markers", showlegend=False,
@@ -497,7 +497,7 @@ def _antar_resolusi(s, m, info):
         fig.update_yaxes(title_text=info["singkat"], row=1, col=1)
         fig.update_xaxes(type="category")
         show(fig, "bk_r_slope")
-        st.caption("Garis berwarna = peserta yang membaik di 1080p, abu-abu = memburuk. Garis ungu = rata-rata. "
+        st.caption("Garis utuh berwarna kamera = partisipan yang membaik di 1080p, garis titik-titik abu-abu muda = memburuk. Garis ungu = rata-rata. "
                    "Jika jumlah yang membaik dan memburuk hampir sama, resolusi tidak memberi efek yang konsisten.")
     with st.expander("Lihat angka uji statistik", icon=":material/functions:"):
         tabel_uji(pr, info)
@@ -529,13 +529,13 @@ def _pilih_sendiri(s, m, info, kam, res, ps):
         pr = an.pairwise(pv, [(a, b) for i, a in enumerate(sel) for b in sel[i + 1:]])
         nyata = bool(pr["signifikan"].any())
         kal = [f"Rata-rata terbaik: **{LABEL[best]}** ({fmt(mean[best], nd)} {info['satuan']}), terbaik untuk "
-               f"{int(menang.get(best, 0))} dari {n} peserta."]
+               f"{int(menang.get(best, 0))} dari {n} partisipan."]
         kal += [kalimat_pasangan(r, info, LABEL.get) for _, r in pr.iterrows()]
-        kotak_kesimpulan(f"{len(sel)} konfigurasi, {n} peserta", kal, nyata)
+        kotak_kesimpulan(f"{len(sel)} konfigurasi, {n} partisipan", kal, nyata)
     else:
         pr = None
         st.info(f"Rata-rata terbaik: **{LABEL[best]}** ({fmt(mean[best], nd)} {info['satuan']}). "
-                f"Uji statistik butuh minimal 6 peserta (sekarang {n}), jadi hanya angka rata-rata yang ditampilkan.",
+                f"Uji statistik butuh minimal 6 partisipan (sekarang {n}), jadi hanya angka rata-rata yang ditampilkan.",
                 icon=":material/info:")
 
     a, b = st.columns([2, 3])
@@ -544,7 +544,7 @@ def _pilih_sendiri(s, m, info, kam, res, ps):
         bar_rata(pv, sel, info, lambda k: KODE_OF[k], "bk_s_bar", height=380)
         st.caption(" · ".join(f"{KODE_OF[k]} = {k}" for k in sel))
     with b, st.container(border=True):
-        st.markdown("**Hasil tiap peserta**")
+        st.markdown("**Hasil tiap partisipan**")
         urut = pv.mean(axis=1).sort_values(ascending=info["lebih_kecil"]).index
         fig = go.Figure()
         for p in urut:
@@ -561,7 +561,7 @@ def _pilih_sendiri(s, m, info, kam, res, ps):
         fig.update_xaxes(showgrid=True)
         fig.update_yaxes(showgrid=False, tickfont=dict(size=11))
         show(fig, "bk_s_dot")
-        st.caption("Satu baris = satu peserta, diurutkan dari rata-rata terbaik. Lingkaran penuh = 1080p, "
+        st.caption("Satu baris = satu partisipan, diurutkan dari rata-rata terbaik. Lingkaran penuh = 1080p, "
                    "belah ketupat kosong = 720p.")
     if pr is not None:
         with st.expander("Lihat angka uji statistik", icon=":material/functions:"):
@@ -573,11 +573,11 @@ def _pilih_sendiri(s, m, info, kam, res, ps):
 
 
 # ------------------------------------------------------------------
-def page_peserta():
+def page_partisipan():
     D = load(ROOT, SIG)
     s = D["sesi"]
-    st.title("Hasil per peserta")
-    st.caption("Setiap peserta merekam keenam konfigurasi, jadi bisa dilihat konfigurasi mana yang terbaik "
+    st.title("Hasil per partisipan")
+    st.caption("Setiap partisipan merekam keenam konfigurasi, jadi bisa dilihat konfigurasi mana yang terbaik "
                "untuk tiap orang.")
     m = metric_picker("ps_m")
     info, nd = METRIK[m], METRIK[m]["nd"]
@@ -586,14 +586,14 @@ def page_peserta():
     cnt = best_of.value_counts().reindex(KONFIG, fill_value=0)
     top = cnt.idxmax()
     brio = int(cnt[[k for k in KONFIG if not k.startswith("Laptop")]].sum())
-    st.info(f"**{LABEL[top]}** paling sering menjadi yang terbaik ({cnt[top]} dari {len(pv)} peserta). "
-            f"Secara keseluruhan, konfigurasi **Brio** menjadi yang terbaik untuk **{brio} dari {len(pv)} peserta**, "
+    st.info(f"**{LABEL[top]}** paling sering menjadi yang terbaik ({cnt[top]} dari {len(pv)} partisipan). "
+            f"Secara keseluruhan, konfigurasi **Brio** menjadi yang terbaik untuk **{brio} dari {len(pv)} partisipan**, "
             f"sedangkan kamera laptop ASUS hanya {len(pv) - brio}. Konfigurasi terbaik tidak sama untuk semua orang.",
             icon=":material/person_search:")
 
     a, b = st.columns([3, 2])
     with a, st.container(border=True):
-        st.markdown(f"**{info['singkat']} tiap peserta × konfigurasi**")
+        st.markdown(f"**{info['singkat']} tiap partisipan × konfigurasi**")
         order = pv.mean(axis=1).sort_values(ascending=info["lebih_kecil"]).index
         z = pv.loc[order]
         fig = go.Figure(go.Heatmap(z=z.values, x=[KODE_OF[k] for k in KONFIG], y=z.index,
@@ -602,14 +602,14 @@ def page_peserta():
                                    customdata=np.array([[LABEL[k] for k in KONFIG]] * len(z)),
                                    hovertemplate="%{y}<br>%{customdata}<br>%{z:.2f}<extra></extra>"))
         fig.add_trace(go.Scatter(x=[KODE_OF[best_of[p]] for p in z.index], y=z.index, mode="markers",
-                                 name="terbaik untuk peserta ini",
+                                 name="terbaik untuk partisipan ini",
                                  marker=dict(symbol="star", size=10, color="#f2a600",
                                              line=dict(color="#444444", width=1)), hoverinfo="skip"))
         style(fig, 760, yaxis=dict(autorange="reversed", tickfont=dict(size=11)))
         fig.update_layout(legend=dict(y=1.04))
         show(fig, "ps_hm")
         st.caption("Makin gelap = makin besar error" + ("" if info["lebih_kecil"] else " (dibalik untuk coverage)") +
-                   ". Peserta diurutkan dari rata-rata terbaik. Bintang = konfigurasi terbaik peserta itu. "
+                   ". Partisipan diurutkan dari rata-rata terbaik. Bintang = konfigurasi terbaik partisipan itu. "
                    + " · ".join(f"{KODE_OF[k]} = {k}" for k in KONFIG))
     with b:
         with st.container(border=True):
@@ -619,12 +619,12 @@ def page_peserta():
                 kam, res = k.rsplit(" ", 1)
                 fig.add_trace(go.Bar(y=[LABEL[k]], x=[v], orientation="h", marker=bar_marker(kam, res),
                                      showlegend=False, text=[v], textposition="outside", cliponaxis=False,
-                                     hovertemplate=f"{LABEL[k]}: %{{x}} peserta<extra></extra>"))
-            style(fig, 300, legend=False, xaxis_title="Jumlah peserta", yaxis=dict(autorange="reversed"))
+                                     hovertemplate=f"{LABEL[k]}: %{{x}} partisipan<extra></extra>"))
+            style(fig, 300, legend=False, xaxis_title="Jumlah partisipan", yaxis=dict(autorange="reversed"))
             show(fig, "ps_cnt")
         with st.container(border=True):
-            st.markdown("**Detail satu peserta**")
-            p = st.selectbox("Peserta", sorted(pv.index), key="ps_p")
+            st.markdown("**Detail satu partisipan**")
+            p = st.selectbox("Partisipan", sorted(pv.index), key="ps_p")
             r = pv.loc[p]
             fig = go.Figure()
             for k in KONFIG:
@@ -632,7 +632,7 @@ def page_peserta():
                 fig.add_trace(go.Bar(x=[KODE_OF[k]], y=[r[k]], marker=bar_marker(kam, res), showlegend=False,
                                      hovertemplate=f"{LABEL[k]}<br>{p}: %{{y:.{nd}f}}<extra></extra>"))
             fig.add_trace(go.Scatter(x=[KODE_OF[k] for k in KONFIG], y=pv.mean().values, mode="markers",
-                                     name="rata-rata 30 peserta",
+                                     name="rata-rata 30 partisipan",
                                      marker=dict(symbol="line-ew", size=26, line=dict(color=ACCENT, width=3)),
                                      hovertemplate=f"rata-rata %{{y:.{nd}f}}<extra></extra>"))
             style(fig, 300, yaxis_title=info["singkat"])
@@ -643,7 +643,7 @@ def page_peserta():
     with st.expander("Lihat rekaman gaze per frame (webcam vs Tobii)", icon=":material/timeline:"):
         c1, c2 = st.columns(2)
         names = sorted(pv.index)
-        p2 = c1.selectbox("Peserta", names, key="ps_p2", index=names.index(st.session_state.get("ps_p", names[0])))
+        p2 = c1.selectbox("Partisipan", names, key="ps_p2", index=names.index(st.session_state.get("ps_p", names[0])))
         k = c2.selectbox("Konfigurasi", KONFIG, index=5, key="ps_k", format_func=lambda x: LABEL[x])
         F = load_frames(ROOT, SIG)
         f = F[(F["participant"] == p2) & (F["konfigurasi"] == k)].sort_values("timestamp_ms")
@@ -683,7 +683,8 @@ def page_validitas():
     buang = next((v for k, v in pb.items() if "dibuang" in str(k)), np.nan)
     eu = D["efek_urutan"]
     p_urut = eu["p"].iloc[0] if len(eu) else np.nan
-    n_k6 = int((sv["terbaik"] == best_kode()).sum())
+    n_k6 = int((sv["terbaik"].iloc[1:] == best_kode()).sum())  # dihitung pada variasi saja
+    n_var = len(sv) - 1
     cocok = ak["setting_cocok_pct"].min()
 
     def kartu(label, judul, isi, ok=True):
@@ -703,16 +704,17 @@ def page_validitas():
         kartu("Kebersihan data", f"{D['manifest']['n_sesi']} sesi lolos kriteria mutu",
               f"Hanya {fmt(buang, 2)}% frame yang dibuang karena wajah tidak terdeteksi. Wajah terdeteksi di "
               f"{fmt(s['coverage_pct'].mean(), 1)}% frame test."),
-        kartu("Urutan perekaman", "Tidak memengaruhi hasil",
-              f"Laptop ASUS selalu direkam pertama; urutan Brio diselang-seling. Sesi Brio yang direkam lebih akhir tidak "
+        kartu("Urutan perekaman", "Pengaruh urutan Brio tidak terdeteksi",
+              f"Laptop ASUS selalu direkam pertama dan 720p selalu sebelum 1080p, sehingga pengaruh urutan pada keduanya "
+              f"tidak dapat dipisahkan. Urutan kedua Brio diselang-seling, dan sesi Brio yang direkam lebih akhir tidak "
               f"lebih akurat (p = {fmt_p(p_urut)}).", p_urut >= 0.05),
-        kartu("Ketahanan hasil", f"{best_kode()} tetap terbaik di {n_k6} dari {len(sv)} versi analisis",
+        kartu("Ketahanan hasil", f"{best_kode()} tetap terbaik di {n_k6} dari {n_var} variasi analisis",
               "Konfigurasi terbaik tidak berubah walaupun cara hitungnya diganti (model lain, median, filter, "
-              "acuan target, atau tanpa peserta tertentu).", n_k6 == len(sv)),
+              "acuan target, atau tanpa partisipan tertentu).", n_k6 == n_var),
     ]) + "</div>", unsafe_allow_html=True)
 
     with st.container(border=True):
-        st.markdown(f"**Analisis sensitivitas: MAngE tiap konfigurasi pada {len(sv)} cara hitung**")
+        st.markdown(f"**Analisis sensitivitas: MAngE tiap konfigurasi pada analisis utama dan {len(sv) - 1} variasi**")
         fig = go.Figure()
         for kode in KODE_OF.values():
             k = an.KONFIG_OF[kode]
@@ -740,7 +742,7 @@ def page_validitas():
 | MAE / RMSE X, Y (px) | Error kiri–kanan dan atas–bawah; RMSE peka terhadap lonjakan |
 | Coverage (%) | Persentase frame yang wajahnya terdeteksi |
 
-Error dirata-rata per titik (12 titik), lalu per sesi, lalu antarpeserta.""")
+Error dirata-rata per titik (12 titik), lalu per sesi, lalu antarpartisipan.""")
     with b, st.container(border=True):
         st.markdown("""**Uji statistik yang dipakai**
 
@@ -788,7 +790,7 @@ SIG = max((root_path / f).stat().st_mtime for f in an.REQUIRED)
 nav = st.navigation([
     st.Page(page_ringkasan, title="Ringkasan", icon=":material/dashboard:", default=True),
     st.Page(page_bandingkan, title="Bandingkan konfigurasi", icon=":material/compare_arrows:", url_path="bandingkan"),
-    st.Page(page_peserta, title="Per peserta", icon=":material/group:", url_path="peserta"),
+    st.Page(page_partisipan, title="Per partisipan", icon=":material/group:", url_path="partisipan"),
     st.Page(page_validitas, title="Validitas & metode", icon=":material/verified:", url_path="validitas"),
 ])
 nav.run()
